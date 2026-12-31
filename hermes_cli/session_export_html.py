@@ -27,11 +27,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{script_nonce}'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{script_nonce}'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'">
     <title>{page_title}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {{
             --bg-color: #F8FAFC;
@@ -79,7 +76,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }}
 
         body {{
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             line-height: 1.6;
             color: var(--text-color);
             background-color: var(--bg-color);
@@ -101,21 +98,49 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             flex-direction: column;
             position: fixed;
             height: 100vh;
+            height: 100dvh;
             z-index: 100;
             transition: transform 0.3s ease;
         }}
 
-        @media (max-width: 768px) {{
-            .sidebar {{
-                transform: translateX(-100%);
-            }}
-            .sidebar.open {{
-                transform: translateX(0);
-            }}
-            .main-content {{
-                margin-left: 0 !important;
-            }}
+        button {{
+            border: 0;
+            background: transparent;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            text-align: inherit;
         }}
+
+        button[aria-expanded] {{ width: 100%; }}
+        button:focus-visible, a:focus-visible, .search-container input:focus-visible {{
+            outline: 2px solid currentColor;
+            outline-offset: -3px;
+        }}
+
+        .history-bar {{ display: none; }}
+        .search-summary {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 2.75rem;
+            padding: 0 1.5rem;
+            font-size: 0.8125rem;
+            color: var(--secondary-text);
+        }}
+
+        #clear-search {{ text-decoration: underline; padding: 0.5rem; }}
+        .session-list {{ overscroll-behavior: contain; }}
+        .session-item-meta span:first-child {{ overflow-wrap: anywhere; }}
+        .session-item-meta span:last-child {{ flex-shrink: 0; }}
+        .main-content {{ min-width: 0; overflow-wrap: anywhere; }}
+        .message-header {{ gap: 0.5rem; flex-wrap: wrap; }}
+        button svg {{ flex-shrink: 0; }}
+        .role-badge {{ min-width: 0; }}
+        .session-view h1 {{ line-height: 1.25; text-wrap: balance; }}
+        .session-view h1:focus {{ outline: none; }}
+        .message-body pre {{ white-space: pre; }}
+        .search-container svg {{ pointer-events: none; }}
 
         .sidebar-header {{
             padding: 1.5rem;
@@ -128,7 +153,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             gap: 0.75rem;
             font-weight: 700;
             font-size: 1.25rem;
-            color: var(--accent-color);
+            color: var(--text-color);
             margin-bottom: 1rem;
         }}
 
@@ -144,7 +169,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             background-color: var(--bg-color);
             color: var(--text-color);
             font-size: 0.875rem;
-            outline: none;
         }}
 
         .search-container svg {{
@@ -158,7 +182,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         .session-list {{
             flex: 1;
             overflow-y: auto;
-            padding: 1rem;
+            padding: 0 0.875rem 1rem;
         }}
 
         .session-item {{
@@ -167,7 +191,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             border-radius: 0.5rem;
             margin-bottom: 0.5rem;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease;
             text-decoration: none;
             color: inherit;
             border: 1px solid transparent;
@@ -202,6 +226,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             font-size: 0.75rem;
             color: var(--secondary-text);
             display: flex;
+            gap: 0.5rem;
             justify-content: space-between;
         }}
 
@@ -325,7 +350,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             color: var(--secondary-text);
         }}
 
-        .message.active svg.chevron {{
+        .message.active > .message-header svg.chevron {{
             transform: rotate(90deg);
         }}
 
@@ -369,7 +394,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
         /* Code Blocks */
         code {{
-            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
             background-color: rgba(0,0,0,0.05);
             padding: 0.2rem 0.4rem;
             border-radius: 0.375rem;
@@ -551,9 +576,78 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             to {{ opacity: 1; transform: translateY(0); }}
         }}
 
+        @media (max-width: 768px) {{
+            .layout {{ display: block; }}
+            .layout-multi .main-content, .layout-single .session-view {{
+                width: 100%;
+                max-width: 100%;
+                margin-left: 0;
+            }}
+            .main-content {{ padding: 1.5rem 1rem; transition: none; }}
+            .history-bar {{
+                position: sticky;
+                top: 0;
+                z-index: 110;
+                height: 3.5rem;
+                padding: 0 1rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background-color: var(--sidebar-bg);
+                border-bottom: 1px solid var(--border-color);
+            }}
+            #history-toggle {{
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-weight: 650;
+                min-height: 44px;
+                width: auto;
+            }}
+            #history-toggle[aria-expanded="true"] svg:last-child {{ transform: rotate(90deg); }}
+            #history-position {{ font-size: 0.8125rem; color: var(--secondary-text); }}
+            .history-scrim {{
+                position: fixed;
+                inset: 0;
+                background: rgb(0 0 0 / 35%);
+                z-index: 90;
+            }}
+            .sidebar {{
+                left: 0;
+                top: 3.5rem;
+                height: calc(100vh - 3.5rem);
+                height: calc(100dvh - 3.5rem);
+                width: min(24rem, 100%);
+                transform: translateX(-100%);
+                visibility: hidden;
+            }}
+            .sidebar.open {{ transform: none; visibility: visible; }}
+            .sidebar-header {{ padding: 1rem; }}
+            .sidebar-brand {{ display: none; }}
+            .search-container input {{ font-size: 1rem; }}
+            .session-view header {{ margin-bottom: 1.5rem; }}
+            .session-view h1 {{ font-size: 1.5rem; }}
+            .meta {{ gap: 0.25rem 1rem; font-size: 0.8125rem; }}
+            .meta-item {{ min-width: 0; }}
+            .message-header, .message-body {{ padding: 1rem; }}
+            .message {{ margin-bottom: 1rem; }}
+            .system-prompt-section {{ margin-top: 1.25rem; }}
+            footer {{ margin-top: 2rem; }}
+            body.history-open {{ overflow: hidden; }}
+        }}
+
+        @media (prefers-reduced-motion: reduce) {{
+            *, *::before, *::after {{ animation: none !important; transition: none !important; }}
+        }}
+
         /* Utilities */
         .hidden {{ display: none !important; }}
     </style>
+    <noscript><style>
+        .session-view, .tool-call-content, .reasoning-content {{ display: block; }}
+        .sidebar, .history-bar {{ display: none; }}
+        .main-content {{ margin-left: 0; }}
+    </style></noscript>
 </head>
 <body>
     <div class="layout {layout_class}">
@@ -569,69 +663,129 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     </div>
 
     <script nonce="{script_nonce}">
-        // Session Switching
-        function showSession(id) {{
-            // Update Sidebar
-            document.querySelectorAll('.session-item').forEach(el => {{
-                el.classList.toggle('active', el.dataset.id === id);
-            }});
+        const sidebar = document.getElementById('session-sidebar');
+        if (sidebar) {{
+            const mobile = window.matchMedia('(max-width: 768px)');
+            const toggle = document.getElementById('history-toggle');
+            const scrim = document.querySelector('.history-scrim');
+            const reader = document.querySelector('.main-content');
+            const position = document.getElementById('history-position');
+            const search = document.getElementById('session-search');
+            const clear = document.getElementById('clear-search');
+            const count = document.getElementById('search-count');
+            const normalize = s => s.normalize('NFKC').toLowerCase().trim();
+            const items = [...sidebar.querySelectorAll('.session-item')];
+            const sessions = new Map(items.map((item, index) => {{
+                const id = item.dataset.id;
+                const view = document.getElementById('view-' + id);
+                const text = normalize(item.textContent + ' ' + item.querySelector('.session-id').title);
+                return [id, {{ item, view, text, index }}];
+            }}));
+            let current = sessions.get(items[0].dataset.id);
 
-            // Update View
-            document.querySelectorAll('.session-view').forEach(el => {{
-                el.classList.remove('active');
-            }});
-            const activeView = document.getElementById(`view-${{id}}`);
-            if (activeView) activeView.classList.add('active');
-
-            // Store in URL hash
-            window.location.hash = encodeURIComponent(id);
-        }}
-
-        document.querySelectorAll('.session-item').forEach(item => {{
-            item.addEventListener('click', (e) => {{
-                e.preventDefault();
-                showSession(item.dataset.id || '');
-            }});
-        }});
-
-        // Search Filter
-        const searchInput = document.getElementById('session-search');
-        if (searchInput) {{
-            searchInput.addEventListener('input', (e) => {{
-                const term = e.target.value.toLowerCase();
-                document.querySelectorAll('.session-item').forEach(item => {{
-                    const text = item.innerText.toLowerCase();
-                    if (text.includes(term)) {{
-                        item.classList.remove('hidden');
-                    }} else {{
-                        item.classList.add('hidden');
-                    }}
-                }});
-            }});
-        }}
-
-        // Card Toggles
-        document.addEventListener('click', function(e) {{
-            const header = e.target.closest('.message-header, .tool-call-header, .reasoning-header, .system-prompt-header');
-            if (header) {{
-                header.parentElement.classList.toggle('active');
+            function setOpen(open) {{
+                open = mobile.matches && open;
+                toggle.setAttribute('aria-expanded', String(open));
+                sidebar.classList.toggle('open', open);
+                document.body.classList.toggle('history-open', open);
+                scrim.hidden = !open;
+                reader.inert = open;
+                if (open) {{
+                    search.focus({{ preventScroll: true }});
+                    current.item.scrollIntoView({{ block: 'nearest' }});
+                }}
             }}
-        }});
 
-        // Initialization
-        window.addEventListener('load', () => {{
-            const hash = decodeURIComponent(window.location.hash.slice(1));
-            if (hash) {{
-                showSession(hash);
-            }} else {{
-                // Show first session by default if none selected
-                const first = document.querySelector('.session-item');
-                if (first) showSession(first.getAttribute('data-id'));
+            function showSession(id, focus = false) {{
+                const next = sessions.get(id) || sessions.get(items[0].dataset.id);
+                if (current !== next) {{
+                    current.item.classList.remove('active');
+                    current.item.setAttribute('aria-current', 'false');
+                    current.view.classList.remove('active');
+                    current = next;
+                    current.item.classList.add('active');
+                    current.item.setAttribute('aria-current', 'true');
+                    current.view.classList.add('active');
+                }}
+                position.textContent = (current.index + 1) + ' / ' + sessions.size;
+                setOpen(false);
+                if (!mobile.matches) current.item.scrollIntoView({{ block: 'nearest' }});
+                if (focus) {{
+                    window.scrollTo(0, 0);
+                    current.view.querySelector('h1').focus({{ preventScroll: true }});
+                }}
+            }}
+
+            function fromHash(focus) {{
+                let id = '';
+                try {{ id = decodeURIComponent(location.hash.slice(1)); }}
+                catch {{ /* A damaged link should still open a readable transcript. */ }}
+                if (focus && sessions.get(id) === current) return;
+                showSession(id, focus);
+            }}
+
+            toggle.addEventListener('click', () => setOpen(scrim.hidden));
+            scrim.addEventListener('click', () => {{
+                setOpen(false);
+                toggle.focus();
+            }});
+            mobile.addEventListener('change', () => {{
+                if (mobile.matches && sidebar.contains(document.activeElement)) toggle.focus();
+                setOpen(false);
+            }});
+            document.addEventListener('keydown', event => {{
+                if (event.key === 'Escape' && !scrim.hidden) {{
+                    event.preventDefault();
+                    setOpen(false);
+                    toggle.focus();
+                }}
+            }});
+            sidebar.addEventListener('click', event => {{
+                const item = event.target.closest('.session-item');
+                if (!item || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                const id = item.dataset.id;
+                if (location.hash !== item.hash) location.hash = item.hash;
+                // Paint immediately. Back/forward also arrive through hashchange.
+                showSession(id, true);
+            }});
+            window.addEventListener('hashchange', () => fromHash(true));
+            fromHash(false);
+
+            function filterSessions() {{
+                const words = normalize(search.value).split(/\\s+/);
+                let hits = 0;
+                for (const {{ item, text }} of sessions.values()) {{
+                    const visible = words.every(word => text.includes(word));
+                    item.classList.toggle('hidden', !visible);
+                    if (visible) hits++;
+                }}
+                clear.hidden = !search.value;
+                count.textContent = hits ? hits + ' of ' + sessions.size + ' sessions' : 'No matching sessions';
+            }}
+            search.addEventListener('input', filterSessions);
+            clear.addEventListener('click', () => {{
+                search.value = '';
+                filterSessions();
+                search.focus();
+            }});
+            search.addEventListener('keydown', event => {{
+                if (event.key !== 'Enter' || event.isComposing) return;
+                const first = sidebar.querySelector('.session-item:not(.hidden)');
+                if (first) first.click();
+            }});
+        }}
+
+        document.addEventListener('click', event => {{
+            const header = event.target.closest('.session-view button[aria-expanded]');
+            if (header) {{
+                const open = header.parentElement.classList.toggle('active');
+                header.setAttribute('aria-expanded', String(open));
             }}
         }});
 
         // Intersection Observer for scroll animations
-        if ('IntersectionObserver' in window) {{
+        if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {{
             var observer = new IntersectionObserver(function(entries) {{
                 entries.forEach(function(entry) {{
                     if (entry.isIntersecting) {{
@@ -639,7 +793,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                         observer.unobserve(entry.target);
                     }}
                 }});
-            }}, {{ threshold: 0.1 }});
+            }}, {{ threshold: 0 }});
 
             document.querySelectorAll('.message').forEach(function(m) {{ observer.observe(m); }});
         }}
@@ -707,10 +861,10 @@ def _generate_messages_html(messages: List[Dict[str, Any]]) -> str:
         chevron_html = ICON_CHEVRON_RIGHT.replace('class="', 'class="chevron ')
         
         html = f'<div class="{msg_class}"{delay_style}>'
-        html += f'  <div class="message-header">'
-        html += f'    <div class="role-badge">{chevron_html} {role_icon} {safe_role}</div>'
-        html += f'    <div class="timestamp">{timestamp}</div>'
-        html += '  </div>'
+        html += f'  <button type="button" class="message-header" aria-expanded="true">'
+        html += f'    <span class="role-badge">{chevron_html} {role_icon} {safe_role}</span>'
+        html += f'    <span class="timestamp">{timestamp}</span>'
+        html += '  </button>'
         html += '  <div class="message-body">'
         
         # Tool Calls
@@ -721,10 +875,10 @@ def _generate_messages_html(messages: List[Dict[str, Any]]) -> str:
                 args = tc.get("function", {}).get("arguments", "{}")
                 html += f'''
                 <div class="tool-call">
-                    <div class="tool-call-header">
+                    <button type="button" class="tool-call-header" aria-expanded="false">
                         {ICON_CHEVRON_RIGHT.replace('class="', 'class="chevron ')}
                         {ICON_WRENCH} Tool Call: {_escape_html(fn_name)}
-                    </div>
+                    </button>
                     <div class="tool-call-content">
                         <pre><code>{_escape_html(args)}</code></pre>
                     </div>
@@ -743,10 +897,10 @@ def _generate_messages_html(messages: List[Dict[str, Any]]) -> str:
         if reasoning:
             html += f'''
             <div class="reasoning">
-                <div class="reasoning-header">
+                <button type="button" class="reasoning-header" aria-expanded="false">
                     {ICON_CHEVRON_RIGHT.replace('class="', 'class="chevron ')}
                     {ICON_SPARKLES} Reasoning
-                </div>
+                </button>
                 <div class="reasoning-content">
                     <div class="content">{_escape_html(reasoning)}</div>
                 </div>
@@ -758,29 +912,48 @@ def _generate_messages_html(messages: List[Dict[str, Any]]) -> str:
         html_list.append(html)
     return "\n".join(html_list)
 
+def _session_keys(sessions: List[Dict[str, Any]]) -> List[str]:
+    """Keep existing deep links and disambiguate repeated or missing IDs."""
+    ids = [str(s["id"]) if s.get("id") is not None else "" for s in sessions]
+    reserved = set(ids)
+    used = set()
+    keys = []
+    for index, sid in enumerate(ids, 1):
+        key = sid
+        if not key or key in used:
+            key = f"export-{index}"
+            while key in reserved or key in used:
+                key += "-"
+        used.add(key)
+        keys.append(key)
+    return keys
+
+
 def generate_multi_session_html_export(sessions: List[Dict[str, Any]]) -> str:
     if not sessions:
         return "<html><body><h1>No sessions to export.</h1></body></html>"
 
     is_multi = len(sessions) > 1
+    keys = _session_keys(sessions)
     generated_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
     # Sidebar
     sidebar_html = ""
     if is_multi:
         sidebar_items = []
-        for s in sessions:
-            sid = str(s.get("id", "N/A"))
-            escaped_sid = _escape_html(sid)
+        for index, (s, key) in enumerate(zip(sessions, keys)):
+            sid = str(s["id"]) if s.get("id") not in (None, "") else "N/A"
+            label = sid if len(sid) <= 18 else f"{sid[:7]}…{sid[-8:]}"
+            active = " active" if index == 0 else ""
+            current = "true" if index == 0 else "false"
             title = s.get("title") or s.get("preview") or "Untitled Session"
-            if len(title) > 50: title = title[:47] + "..."
             date = _format_timestamp(s.get("started_at", 0)).split(" ")[0]
             
             item = f'''
-            <a class="session-item" data-id="{escaped_sid}" href="#{quote(sid, safe='')}">
+            <a class="session-item{active}" aria-current="{current}" data-id="{_escape_html(key)}" href="#{quote(key, safe='')}">
                 <div class="session-item-title">{_escape_html(title)}</div>
                 <div class="session-item-meta">
-                    <span>{_escape_html(sid[:8])}</span>
+                    <span class="session-id" title="{_escape_html(sid)}">{_escape_html(label)}</span>
                     <span>{date}</span>
                 </div>
             </a>
@@ -788,15 +961,27 @@ def generate_multi_session_html_export(sessions: List[Dict[str, Any]]) -> str:
             sidebar_items.append(item)
         
         sidebar_html = f'''
-        <aside class="sidebar">
+        <div class="history-bar">
+            <button type="button" id="history-toggle" aria-controls="session-sidebar" aria-expanded="false">
+                {ICON_HERMES} Sessions {ICON_CHEVRON_RIGHT}
+            </button>
+            <span id="history-position"></span>
+        </div>
+        <div class="history-scrim" hidden></div>
+        <aside class="sidebar" id="session-sidebar" aria-label="Session history">
             <div class="sidebar-header">
                 <div class="sidebar-brand">
                     {ICON_HERMES} Hermes History
                 </div>
                 <div class="search-container">
                     {ICON_SEARCH}
-                    <input type="text" id="session-search" placeholder="Search sessions...">
+                    <input type="search" id="session-search" aria-label="Search by title, ID or date"
+                           placeholder="Search by title, ID or date" autocomplete="off" spellcheck="false">
                 </div>
+            </div>
+            <div class="search-summary">
+                <span role="status" id="search-count">{len(sessions)} sessions</span>
+                <button type="button" id="clear-search" hidden>Clear</button>
             </div>
             <div class="session-list">
                 {"".join(sidebar_items)}
@@ -806,8 +991,8 @@ def generate_multi_session_html_export(sessions: List[Dict[str, Any]]) -> str:
 
     # Main Content
     sessions_html_list = []
-    for s in sessions:
-        sid = str(s.get("id", "N/A"))
+    for index, (s, key) in enumerate(zip(sessions, keys)):
+        sid = str(s["id"]) if s.get("id") not in (None, "") else "N/A"
         escaped_sid = _escape_html(sid)
         title = s.get("title") or "Hermes Session"
         model = s.get("model") or "Unknown"
@@ -816,20 +1001,18 @@ def generate_multi_session_html_export(sessions: List[Dict[str, Any]]) -> str:
         
         messages_html = _generate_messages_html(messages)
         
-        view_class = "session-view"
-        if not is_multi: view_class += " active"
-        
-        session_view_id = f"view-{escaped_sid}"
-        
+        view_class = "session-view active" if index == 0 else "session-view"
+        session_view_id = f"view-{_escape_html(key)}"
+
         system_prompt = s.get("system_prompt")
         system_html = ""
         if system_prompt:
             system_html = f'''
             <div class="system-prompt-section active">
-                <div class="system-prompt-header">
+                <button type="button" class="system-prompt-header" aria-expanded="true">
                     {ICON_CHEVRON_RIGHT.replace('class="', 'class="chevron ')}
                     {ICON_SHIELD} System Prompt (Persona)
-                </div>
+                </button>
                 <div class="system-prompt-content">
                     <div class="content">{_escape_html(system_prompt)}</div>
                 </div>
@@ -839,7 +1022,7 @@ def generate_multi_session_html_export(sessions: List[Dict[str, Any]]) -> str:
         session_html = f'''
         <div class="{view_class}" id="{session_view_id}">
             <header class="fade-in">
-                <h1>{_escape_html(title)}</h1>
+                <h1 tabindex="-1">{_escape_html(title)}</h1>
                 <div class="meta">
                     <div class="meta-item"><strong>ID:</strong> {escaped_sid}</div>
                     <div class="meta-item"><strong>Model:</strong> {_escape_html(model)}</div>
